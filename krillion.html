@@ -74,6 +74,14 @@
   /* ================= layout ================= */
   .app{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 16px;}
   .menu-btn{position:fixed;top:14px;left:14px;z-index:6;width:38px;height:32px;border:1px solid rgba(12,26,43,.6);background:#3B4C63;display:grid;place-items:center;}
+  .snd-btn{position:fixed;top:14px;right:14px;z-index:6;width:38px;height:32px;border:1px solid rgba(12,26,43,.6);background:#3B4C63;color:#DDE8EE;font-size:15px;display:grid;place-items:center;}
+  .games{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .game{background:var(--ink);border:2px solid var(--panel-edge);padding:16px 10px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;transition:border-color .15s,transform .1s;}
+  .game:hover{border-color:var(--cyan);}
+  .game:active{transform:translateY(2px);}
+  .game b{font-family:"Silkscreen",monospace;font-size:clamp(17px,2.6vw,22px);letter-spacing:.12em;color:#F2F7F8;}
+  .game span{font-size:11px;letter-spacing:.08em;color:var(--muted);line-height:1.4;}
+  .game em{font-style:normal;font-size:11px;letter-spacing:.14em;color:var(--gold);}
   .menu-btn span,.menu-btn span::before,.menu-btn span::after{display:block;width:16px;height:2px;background:#DDE8EE;position:relative;content:"";}
   .menu-btn span::before{position:absolute;top:-5px;} .menu-btn span::after{position:absolute;top:5px;}
 
@@ -163,6 +171,8 @@
   .field input{width:100%;background:#0B1624;border:2px solid #2C6F80;color:var(--cream);font:inherit;font-size:18px;padding:14px 14px;}
   .field input:focus{border-color:var(--cyan);outline:none;}
   .field i{position:absolute;left:0;bottom:-6px;height:3px;background:var(--cyan);width:100%;transform-origin:left;}
+  .field input.bad{color:#FF4D5E;border-color:#FF4D5E;animation:shake .45s;}
+  .dne{position:absolute;left:0;bottom:calc(100% + 8px);font-family:"Silkscreen",monospace;font-size:14px;letter-spacing:.14em;color:#fff;background:#C21F3A;padding:5px 10px;animation:popIn .3s both;white-space:nowrap;}
   .dive{background:#C2456E;border:2px solid #E0698F;color:#fff;font-family:"Silkscreen",monospace;letter-spacing:.2em;font-size:16px;padding:16px 18px;}
   .dive:hover{background:#D9507C;}
 
@@ -207,6 +217,7 @@
     .field input{font-size:16px;padding:12px;}
     .boat{left:8%;}
     .lrow em{min-width:0;width:100%;}
+    .games{grid-template-columns:1fr;}
   }
 </style>
 </head>
@@ -238,6 +249,7 @@
 <div class="scan" aria-hidden="true"></div>
 
 <button class="menu-btn" id="menuBtn" aria-label="Home"><span></span></button>
+<button class="snd-btn" id="sndBtn" aria-label="Sound on">🔊</button>
 <div class="hud" id="hud" hidden></div>
 <main class="app" id="app"></main>
 <div class="dock" id="dock" hidden></div>
@@ -255,9 +267,11 @@ var TIERS = {
   k:{name:"One in a Krillion", pts:100, color:"#F3B340", blurb:"there is only ONE per prompt"}
 };
 var ORDER = ["k","d","r","u","c"];
-var SECONDS = 25, PER_DIVE = 7, MISS = "#9E1F33";
+var SECONDS = 45, PER_DIVE = 7, MISS = "#9E1F33";
 /* the single One-in-a-Krillion answer for each prompt (every other deep answer is Rare) */
 var ONE = {
+  "Name a type of bread from anywhere in the world":"Bammy",
+  "Name a board game or card game from around the world":"Fanorona",
   "Name a food or dish from another culture":"Ema Datshi",
   "Name a dessert or sweet from around the world":"Kaab el Ghazal",
   "Name a country in Africa":"Sao Tome and Principe",
@@ -299,6 +313,22 @@ var PROMPTS = [
   r:"Pastel de Nata/Portuguese Egg Tart,Egg Tart,Dango,Taiyaki,Mooncake,Halo-Halo,Bingsu/Patbingsu,Kulfi,Jalebi,Ladoo/Laddu,Kheer,Barfi,Rasgulla,Ras Malai/Rasmalai,Brigadeiro,Alfajores,Dulce de Leche,Arroz con Leche,Conchas/Pan Dulce,Strudel/Apple Strudel,Black Forest Cake,Pavlova,Lamington,Kunafa/Knafeh/Kanafeh,Turkish Delight/Lokum,Halva/Halwa,Sticky Toffee Pudding,Eclair,Madeleine,Beignets,Panna Cotta,Sopapillas,Bunuelos,Mango Sticky Rice,Mochi Ice Cream",
   d:"Dorayaki,Anmitsu,Wagashi,Yokan,Tangyuan,Egg Waffle/Bubble Waffle,Pineapple Cake,Che,Kuih,Leche Flan,Ube Halaya/Ube,Bibingka,Puto,Hotteok,Yakgwa,Basbousa,Umm Ali,Maamoul,Malva Pudding,Koeksister,Puff-Puff/Puff Puff,Chin Chin,Mandazi,Beijinho,Quindim,Cocada,Polvoron,Pan de Muerto,Rosca de Reyes,Tembleque,Black Cake,Gizzada,Tamarind Balls,Medovik,Paczki,Kolache,Trdelnik/Chimney Cake,Kanelbulle/Cinnamon Bun,Semla,Stroopwafel,Speculoos,Gajar Halwa/Gajar ka Halwa,Shrikhand,Mishti Doi,Sandesh,Mysore Pak,Payasam,Sheer Khurma,Falooda,Faloodeh,Bastani,Sholeh Zard,Kaju Katli,Soan Papdi,Modak,Peda",
   k:"Kaab el Ghazal,Chebakia,Sfenj,Zlabia,Kashata,Melktert,Dodol,Klepon,Kue Lapis,Bika Ambon,Banh Bo,Khanom Chan,Kakigori,Warabi Mochi,Hodo-Gwaja,Songpyeon,Brazo de Gitano,Turron,Sachertorte,Kaiserschmarrn,Kurtoskalacs,Baumkuchen,Krumkake,Ovos Moles,Bolo Rei,Cajeta,Suspiro a la Limena,Picarones,Mazamorra Morada,Bolo de Rolo,Pe de Moleque,Coconut Drops,Toolum,Ghevar,Petha,Pootharekulu,Gaz,Majarete"},
+
+{ p:"Name a type of bread from anywhere in the world",
+  fact:"Ethiopia's injera is made from teff, a tiny grain that has been farmed in the Horn of Africa for thousands of years.",
+  c:"Baguette,Naan,Tortilla,Pita,White Bread,Sourdough",
+  u:"Bagel,Croissant,Focaccia,Challah,Ciabatta,Cornbread,Brioche,Rye Bread/Rye,Garlic Bread",
+  r:"Roti,Chapati,Injera,Arepa,Pretzel,Matzo/Matzah,Pumpernickel,Flatbread,Paratha,Pan Dulce,Concha/Conchas,Bao/Mantou,Soda Bread,Lavash,Melonpan/Melon Pan",
+  d:"Pandesal/Pan de Sal,Puri/Poori,Bolillo,Pan de Muerto,Damper,Johnnycake/Johnny Cake,Bannock,Fry Bread/Frybread,Khachapuri,Simit,Barbari,Sangak,Kulcha,Ensaymada,Lefse,Appam,Pao de Queijo,Coco Bread,Chipa,Malawach,Taboon,Laffa,Roti Canai,Bing",
+  k:"Bammy,Kisra,Agege Bread,Tsoureki,Pogaca,Lepinja,Borodinsky,Kalach,Tunnbrod,Knackebrod,Pane Carasau,Piadina,Fougasse,Pain de Mie,Shirmal,Bhatura,Luchi,Sheermal,Nan-e Taftoon/Taftoon,Khubz,Markook,Mlawi,Msemen,Harcha,Kesra"},
+
+{ p:"Name a board game or card game from around the world",
+  fact:"Mancala games like oware and bao are some of the oldest board games in the world and have been played across Africa for centuries.",
+  c:"Chess,Checkers/Draughts,Uno,Monopoly",
+  u:"Mahjong/Mahjongg,Go/Baduk/Weiqi,Backgammon/Tavla/Shesh Besh,Dominoes,Mancala,Ludo,Snakes and Ladders/Chutes and Ladders,Scrabble,Rummy,Go Fish,Solitaire,Jenga",
+  r:"Shogi,Xiangqi/Chinese Chess,Carrom,Pachisi,Parcheesi,Hanafuda,Loteria,Oware,Senet,Royal Game of Ur,Tien Len,Durak,Truco,Scopa,Briscola,Yut Nori/Yunnori,Chinese Checkers",
+  d:"Bao,Mus,Big Two/Pusoy Dos,Hwatu/Go-Stop,Janggi,Makruk,Sittuyin,Karuta,Hnefatafl,Nine Men's Morris,Kalah,Pallanguzhi,Chaupar,Bagh-Chal,Morabaraba,Ayo/Ayoayo,Sungka,Congkak,Tablut,Belote,Jass,Skat,Tarneeb,Baloot,Okey",
+  k:"Fanorona"},
 
 { p:"Name a country in Africa",
   fact:"Africa has 54 countries recognized by the UN and more than 2,000 languages.",
@@ -515,6 +545,13 @@ function judge(P,raw){
 function todayKey(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function diveNumber(){var a=new Date(2026,8,1),b=new Date();b.setHours(0,0,0,0);return Math.max(1,Math.round((b-a)/864e5)+1);}
 function rng(seed){var h=2166136261;for(var i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);}return function(){h+=0x6D2B79F5;var t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+/* three hand-picked dives; no prompt repeats across them */
+var GAMES=[
+  {name:"Dive 1",theme:"Food · Africa · Greetings",prompts:["Name a food or dish from another culture","Name a country in Africa","Name a way to say hello in a language other than English","Name a style of dance","Name a famous landmark anywhere in the world","Name a spice or herb","Name a drink from around the world"]},
+  {name:"Dive 2",theme:"Sweets · Asia · Languages",prompts:["Name a dessert or sweet from around the world","Name a country in Asia","Name a language other than English","Name a musical instrument","Name a traditional piece of clothing from a culture","Name a city outside the United States","Name a board game or card game from around the world"]},
+  {name:"Dive 3",theme:"Europe · Holidays · Music",prompts:["Name a country in Europe","Name a country in Latin America or the Caribbean","Name a holiday or festival from around the world","Name a music genre from around the world","Name a sport played somewhere in the world","Name a world religion or spiritual tradition","Name a type of bread from anywhere in the world"]}
+];
+function gameOrder(g){return GAMES[g].prompts.map(function(t){var i=PROMPTS.findIndex(function(P){return P.p===t;});if(i<0)throw new Error("missing prompt "+t);return i;});}
 function pickPrompts(seed){
   var r=rng(seed),idx=PROMPTS.map(function(_,i){return i;});
   for(var i=idx.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=idx[i];idx[i]=idx[j];idx[j]=t;}
@@ -524,7 +561,7 @@ function pickPrompts(seed){
 /* ================= state & helpers ================= */
 var app=document.getElementById("app"), hud=document.getElementById("hud"), dock=document.getElementById("dock");
 var root=document.documentElement;
-var S={players:["Player 1"],mode:"daily",seed:todayKey(),order:[],pi:0,qi:0,results:[],timer:null};
+var S={players:["Player 1"],mode:"g0",seed:todayKey(),order:[],pi:0,qi:0,results:[],timer:null};
 
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
@@ -584,28 +621,27 @@ function hideChrome(){hud.hidden=true;dock.hidden=true;clearInterval(S.timer);}
 /* ================= home ================= */
 function home(){
   hideChrome();setScene("home",0);
-  var best=store("ck-best-"+todayKey());
   var tierRows=ORDER.slice().reverse().map(function(t){var T=TIERS[t];return '<div class="tier" style="--tc:'+T.color+'"><span>'+T.name+' <span class="muted">· '+T.blurb+'</span></span><b>+'+T.pts+'</b></div>';}).join("");
   app.innerHTML=
    '<section class="hero anim">'+
      '<h1 class="logo"><small>CULTURE</small>KRILLION</h1>'+
      '<div class="sub">THE CULTURE DIVE</div>'+
-     '<div class="tag"><b>7</b> prompts · <b>25</b> seconds each · rarer answers sink deeper</div>'+
+     '<div class="tag"><b>7</b> prompts · <b>45</b> seconds each · rarer answers sink deeper</div>'+
    '</section>'+
    '<section class="menu anim" style="--i:2">'+
      '<details><summary>How to play</summary><div class="drawer">'+
        '<p>Each prompt is wide open, like <i>"Name a dessert from around the world."</i> Type <b>one</b> answer before the timer runs out.</p>'+
        '<p>Any correct answer counts, but the <b>rarer</b> it is, the more it scores. Every point drops you 10 m deeper. A perfect dive reaches 7,000 m.</p>'+
-       '<p>Typos are fine. Close spellings get autocorrected. Each prompt has exactly <b>one</b> One in a Krillion answer. Find it for 100.</p>'+
-       '<div class="tiers">'+tierRows+'<div class="tier" style="--tc:'+MISS+'"><span>Does Not Exist <span class="muted">· wrong, blank or out of time</span></span><b>0</b></div></div>'+
+       '<p>Wrong answer? You\'ll hear a buzz and see <b style="color:#FF4D5E">DOES NOT EXIST</b>. The clock keeps running, so delete it and try again.</p><p>Typos are fine. Close spellings get autocorrected. Each prompt has exactly <b>one</b> One in a Krillion answer. Find it for 100.</p>'+
+       '<div class="tiers">'+tierRows+'<div class="tier" style="--tc:'+MISS+'"><span>Out of time <span class="muted">· no right answer before the timer ends</span></span><b>0</b></div></div>'+
      '</div></details>'+
      '<details id="clubD"><summary>Club mode: multiple divers</summary><div class="drawer">'+
        '<label for="names" class="muted" style="font-size:12px">One name per line. Everyone gets the same prompts, then you see a leaderboard.</label>'+
        '<textarea id="names" placeholder="Leave empty to play solo">'+esc(store("ck-players")||"")+'</textarea>'+
      '</div></details>'+
-     '<button class="descend" id="daily">▼ BEGIN DESCENT ▼</button>'+
-     '<div class="subrow"><span class="dive-no">DIVE #'+diveNumber()+(best?' · <span class="best">BEST '+fmt(+best)+'m</span>':'')+'</span>'+
-       '<span class="row"><button class="chipbtn" id="random">Random dive ↻</button></span></div>'+
+     '<div class="games">'+GAMES.map(function(G,i){var best=store("ck-best-g"+i);return '<button class="game" data-g="'+i+'"><b>▼ '+G.name.toUpperCase()+'</b><span>'+G.theme+'</span><em>'+(best?'BEST '+fmt(+best)+'m':'&nbsp;')+'</em></button>';}).join("")+'</div>'+
+     '<div class="subrow"><span class="dive-no">3 DIVES · 7 PROMPTS EACH</span>'+
+       '<span class="row"><button class="chipbtn" id="random">Random mix ↻</button></span></div>'+
    '</section>';
   if(store("ck-players")) document.getElementById("clubD").open=true;
   function go(mode){
@@ -613,12 +649,12 @@ function home(){
     var names=raw.split("\n").map(function(s){return s.trim();}).filter(Boolean).slice(0,30);
     if(!names.length) names=["Player 1"];
     S.players=names;S.mode=mode;
-    S.seed=mode==="daily"?todayKey():String(Math.random());
-    S.order=pickPrompts(S.seed);
+    S.seed=mode==="random"?String(Math.random()):mode;
+    S.order=mode==="random"?pickPrompts(S.seed):gameOrder(+mode.slice(1));
     S.results=names.map(function(){return [];});
     S.pi=0;handoff();
   }
-  document.getElementById("daily").onclick=function(){go("daily");};
+  [].forEach.call(document.querySelectorAll(".game"),function(b){b.onclick=function(){sfx("start");go("g"+b.getAttribute("data-g"));};});
   document.getElementById("random").onclick=function(){go("random");};
 }
 
@@ -649,29 +685,42 @@ function ask(){
   dock.hidden=false;
   dock.innerHTML='<form id="f" autocomplete="off">'+
     '<div class="ring" id="ring"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#0B1624" stroke="#1B3346" stroke-width="4"/><circle id="arc" cx="30" cy="30" r="26" fill="none" stroke="#4FE3F0" stroke-width="4" stroke-dasharray="'+C+'" stroke-dashoffset="0"/></svg><b id="secs">'+SECONDS+'</b></div>'+
-    '<div class="field"><input id="ans" type="text" aria-label="Your answer" placeholder="type one answer…" maxlength="60" autocapitalize="off" autocorrect="off" spellcheck="false"><i id="bar"></i></div>'+
+    '<div class="field"><div class="dne" id="dne" hidden>✕ DOES NOT EXIST</div><input id="ans" type="text" aria-label="Your answer" placeholder="type one answer…" maxlength="60" autocapitalize="off" autocorrect="off" spellcheck="false"><i id="bar"></i></div>'+
     '<button class="dive" type="submit">DIVE</button></form>';
   var input=document.getElementById("ans");input.focus();
-  var end=Date.now()+SECONDS*1000,done=false;
+  var end=Date.now()+SECONDS*1000,done=false,tries=[],lastSec=SECONDS;
+  var dne=document.getElementById("dne");
   var arc=document.getElementById("arc"),secs=document.getElementById("secs"),ring=document.getElementById("ring"),bar=document.getElementById("bar");
   function finish(text,timedOut){
     if(done) return;done=true;clearInterval(S.timer);
-    var m=(timedOut&&!text)?null:judge(P,text);
+    var m=text?judge(P,text):null;
     var r={answer:text,tier:m?m.entry.tier:null,match:m?m.entry.display:null,corrected:m?m.corrected:false,
-           pts:m?TIERS[m.entry.tier].pts:0,timedOut:timedOut&&!text};
+           pts:m?TIERS[m.entry.tier].pts:0,timedOut:!m,tries:tries};
+    sfx(m?m.entry.tier:"timeout");
     S.results[S.pi].push(r);dock.hidden=true;swap(function(){reveal(P,r);});
   }
   clearInterval(S.timer);
   S.timer=setInterval(function(){
     var left=Math.max(0,end-Date.now()),frac=left/(SECONDS*1000);
     arc.setAttribute("stroke-dashoffset",(C*(1-frac)).toFixed(1));
-    arc.setAttribute("stroke",left<6000?"#FF5C8A":"#4FE3F0");
+    arc.setAttribute("stroke",left<10000?"#FF5C8A":"#4FE3F0");
     bar.style.transform="scaleX("+frac+")";
     secs.textContent=Math.ceil(left/1000);
-    ring.classList.toggle("low",left<6000);
-    if(left<=0) finish(input.value.trim(),true);
+    ring.classList.toggle("low",left<10000);
+    var sec=Math.ceil(left/1000); if(sec!==lastSec){lastSec=sec; if(sec<=5&&sec>0) sfx("tick");}
+    if(left<=0) finish(input.classList.contains("bad")?"":input.value.trim(),true);
   },100);
-  document.getElementById("f").onsubmit=function(ev){ev.preventDefault();if(input.value.trim())finish(input.value.trim(),false);};
+  document.getElementById("f").onsubmit=function(ev){
+    ev.preventDefault();
+    var text=input.value.trim(); if(!text||done) return;
+    if(judge(P,text)){finish(text,false);return;}
+    // not on the chart: buzz, turn red, keep the clock running
+    tries.push(text); sfx("wrong");
+    input.classList.remove("bad"); void input.offsetWidth; input.classList.add("bad");
+    dne.hidden=false; dne.style.animation="none"; void dne.offsetWidth; dne.style.animation="";
+    input.focus();
+  };
+  input.addEventListener("input",function(){input.classList.remove("bad");dne.hidden=true;});
   });
 }
 
@@ -687,8 +736,8 @@ function reveal(P,r){
   var now=ptsOf(S.pi);
   setScene("game",now*10);renderHud(now-r.pts);
   var miss=!r.tier;
-  var T=miss?{name:r.timedOut?"Out of time":"Does Not Exist",color:MISS,pts:0}:TIERS[r.tier];
-  var said=r.timedOut?'<span class="muted">The timer ran out.</span>':'"'+esc(r.answer)+'"'+(miss?' <span class="muted">isn\'t a real answer here.</span>':'');
+  var T=miss?{name:"Out of time",color:MISS,pts:0}:TIERS[r.tier];
+  var said=r.timedOut?'<span class="muted">The timer ran out'+(r.tries&&r.tries.length?' after '+r.tries.length+' wrong '+(r.tries.length===1?'try':'tries'):'')+'.</span>':'"'+esc(r.answer)+'"';
   if(r.match&&r.corrected) said+=' <span class="fix">→ autocorrected to '+esc(r.match)+'</span>';
   var i=2;
   var ladder=["c","u","r","d","k"].map(function(t){
@@ -720,7 +769,7 @@ function surfacing(){
       '<div class="eyebrow blink">▲ Surfacing ▲</div>'+
       '<div class="big" id="sfc">'+fmt(m)+'m</div>'+
       '<div class="muted" style="font-size:13px">Decompressing… hold tight</div></div></div>';
-    countUp(document.getElementById("sfc"),m,0,1500,"m");
+    countUp(document.getElementById("sfc"),m,0,1500,"m");sfx("surface");
     setTimeout(function(){setScene("game",0);},150);
     setTimeout(function(){swap(results);},1900);
   });
@@ -732,12 +781,12 @@ function emojiFor(t){return {k:"🟨",d:"🟪",r:"🟥",u:"🟩",c:"⬜"}[t]||"�
 function results(){
   var res=S.results[S.pi],pts=ptsOf(S.pi),m=pts*10;
   hideChrome();setScene("game",0);
-  if(S.mode==="daily"&&S.players.length===1){var k="ck-best-"+S.seed;if(m>(+store(k)||0))store(k,String(m));}
+  if(S.mode!=="random"){var k="ck-best-"+S.mode;if(m>(+store(k)||0))store(k,String(m));}
   var rows=res.map(function(r,i){var P=PROMPTS[S.order[i]];var t=r.tier?TIERS[r.tier]:null;
-    return '<tr class="anim" style="--i:'+(i+9)+'"><td>'+esc(P.p)+'<br><span class="muted">'+(r.timedOut?'No answer':esc(r.match||r.answer))+'</span></td><td><span class="dot" style="--tc:'+(t?t.color:MISS)+'"></span>'+(t?t.name:(r.timedOut?'Out of time':'Does Not Exist'))+'</td><td class="num">'+r.pts+'</td></tr>';}).join("");
+    return '<tr class="anim" style="--i:'+(i+9)+'"><td>'+esc(P.p)+'<br><span class="muted">'+(r.timedOut?'No answer':esc(r.match||r.answer))+'</span></td><td><span class="dot" style="--tc:'+(t?t.color:MISS)+'"></span>'+(t?t.name:'Out of time')+'</td><td class="num">'+r.pts+'</td></tr>';}).join("");
   var sq=res.map(function(r){return emojiFor(r.tier);}).join("");
   var sqAnim=res.map(function(r,i){return '<span class="pop" style="display:inline-block;--i:'+(i+3)+'">'+emojiFor(r.tier)+'</span>';}).join("");
-  var share="Culture Krillion "+(S.mode==="daily"?"#"+diveNumber():"(random)")+"\n"+sq+"\n"+fmt(m)+"m · "+zoneFor(m);
+  var share="Culture Krillion "+(S.mode==="random"?"· Random mix":"· "+GAMES[+S.mode.slice(1)].name)+"\n"+sq+"\n"+fmt(m)+"m · "+zoneFor(m);
   var more=S.pi<S.players.length-1;
   app.innerHTML='<div class="stage"><div class="card notch anim" style="text-align:center;align-items:center">'+
     '<div class="eyebrow">'+(S.players.length>1?esc(S.players[S.pi])+' · ':'')+'Dive complete</div>'+
@@ -745,7 +794,7 @@ function results(){
     '<div class="muted anim" style="font-size:13px;--i:12">'+pts+' / 700 points</div>'+
     '<div class="squares">'+sqAnim+'</div>'+
     '<div class="row anim" style="justify-content:center;--i:13">'+
-      (more?'<button class="btn go" id="nextp">Pass to '+esc(S.players[S.pi+1])+' ▶</button>':(S.players.length>1?'<button class="btn go" id="lb">Club leaderboard ▶</button>':'<button class="btn go" id="again">Random dive ↻</button>'))+
+      (more?'<button class="btn go" id="nextp">Pass to '+esc(S.players[S.pi+1])+' ▶</button>':(S.players.length>1?'<button class="btn go" id="lb">Club leaderboard ▶</button>':'<button class="btn go" id="again">Next dive ▼</button>'))+
       '<button class="btn" id="copy">Copy result</button>'+
       (more?'':'<button class="btn" id="homeB">Home</button>')+
     '</div></div>'+
@@ -755,7 +804,9 @@ function results(){
   c.onclick=function(){try{navigator.clipboard.writeText(share).then(function(){c.textContent="Copied ✓";});}catch(e){}};
   if(more) document.getElementById("nextp").onclick=function(){S.pi++;handoff();};
   var lb=document.getElementById("lb");if(lb) lb.onclick=function(){swap(leaderboard);};
-  var ag=document.getElementById("again");if(ag) ag.onclick=function(){S.mode="random";S.seed=String(Math.random());S.order=pickPrompts(S.seed);S.results=[[]];S.pi=0;handoff();};
+  var ag=document.getElementById("again");if(ag) ag.onclick=function(){
+    var g=S.mode==="random"?0:(+S.mode.slice(1)+1)%GAMES.length;
+    S.mode="g"+g;S.seed=S.mode;S.order=gameOrder(g);S.results=[[]];S.pi=0;handoff();};
   var hm=document.getElementById("homeB");if(hm) hm.onclick=function(){swap(home);};
 }
 
@@ -774,6 +825,31 @@ function leaderboard(){
   [].forEach.call(document.querySelectorAll(".lbm"),function(el,i){setTimeout(function(){countUp(el,0,+el.getAttribute("data-m"),1200,"m");},(list.length-i+1)*110+200);});
   document.getElementById("homeB").onclick=function(){swap(home);};
 }
+
+/* ================= sound effects ================= */
+var AC=null, muted=store("ck-muted")==="1";
+function tone(freq,start,dur,type,vol,slideTo){
+  var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+start;
+  o.type=type||"square";o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.12,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.02);
+}
+function sfx(kind){
+  if(muted) return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended")AC.resume();}catch(e){return;}
+  var seq={c:[523],u:[523,659],r:[523,659,784],d:[523,659,784,988],k:[523,659,784,1047,1319,1568]};
+  if(kind==="wrong"){tone(150,0,.16,"sawtooth",.16);tone(110,.18,.26,"sawtooth",.16);}
+  else if(kind==="tick"){tone(880,0,.05,"square",.06);}
+  else if(kind==="timeout"){tone(440,0,.18,"triangle",.14,220);tone(220,.2,.4,"triangle",.14,110);}
+  else if(kind==="start"){tone(300,0,.5,"sine",.1,900);}
+  else if(kind==="surface"){for(var i=0;i<6;i++)tone(300+i*120,i*.12,.1,"sine",.08,600+i*150);}
+  else if(seq[kind]){seq[kind].forEach(function(f,i){tone(f,i*.08,kind==="k"?.3:.16,"square",.09);}); if(kind==="k")tone(2093,.55,.5,"triangle",.07);}
+}
+var sndBtn=document.getElementById("sndBtn");
+function paintSnd(){sndBtn.textContent=muted?"🔇":"🔊";sndBtn.setAttribute("aria-label",muted?"Sound off":"Sound on");}
+paintSnd();
+sndBtn.onclick=function(){muted=!muted;store("ck-muted",muted?"1":"0");paintSnd();if(!muted)sfx("c");};
 
 /* ================= ambient life ================= */
 (function(){
