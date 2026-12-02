@@ -270,6 +270,13 @@ var ORDER = ["k","d","r","u","c"];
 var SECONDS = 45, PER_DIVE = 7, MISS = "#9E1F33";
 /* the single One-in-a-Krillion answer for each prompt (every other deep answer is Rare) */
 var ONE = {
+  "Name a capital city in Africa":"Moroni",
+  "Name a language spoken in India":"Kokborok",
+  "Name a language spoken in Africa":"Sango",
+  "Name a country where Spanish is an official language":"Equatorial Guinea",
+  "Name a festival celebrated with lights, candles, lanterns or fire":"Tihar",
+  "Name a holiday or celebration that happens in December":"Soyal",
+  "Name a traditional instrument from Africa, Asia or Latin America":"Masenqo",
   "Name a type of bread from anywhere in the world":"Bammy",
   "Name a board game or card game from around the world":"Fanorona",
   "Name a food or dish from another culture":"Ema Datshi",
@@ -313,6 +320,62 @@ var PROMPTS = [
   r:"Pastel de Nata/Portuguese Egg Tart,Egg Tart,Dango,Taiyaki,Mooncake,Halo-Halo,Bingsu/Patbingsu,Kulfi,Jalebi,Ladoo/Laddu,Kheer,Barfi,Rasgulla,Ras Malai/Rasmalai,Brigadeiro,Alfajores,Dulce de Leche,Arroz con Leche,Conchas/Pan Dulce,Strudel/Apple Strudel,Black Forest Cake,Pavlova,Lamington,Kunafa/Knafeh/Kanafeh,Turkish Delight/Lokum,Halva/Halwa,Sticky Toffee Pudding,Eclair,Madeleine,Beignets,Panna Cotta,Sopapillas,Bunuelos,Mango Sticky Rice,Mochi Ice Cream",
   d:"Dorayaki,Anmitsu,Wagashi,Yokan,Tangyuan,Egg Waffle/Bubble Waffle,Pineapple Cake,Che,Kuih,Leche Flan,Ube Halaya/Ube,Bibingka,Puto,Hotteok,Yakgwa,Basbousa,Umm Ali,Maamoul,Malva Pudding,Koeksister,Puff-Puff/Puff Puff,Chin Chin,Mandazi,Beijinho,Quindim,Cocada,Polvoron,Pan de Muerto,Rosca de Reyes,Tembleque,Black Cake,Gizzada,Tamarind Balls,Medovik,Paczki,Kolache,Trdelnik/Chimney Cake,Kanelbulle/Cinnamon Bun,Semla,Stroopwafel,Speculoos,Gajar Halwa/Gajar ka Halwa,Shrikhand,Mishti Doi,Sandesh,Mysore Pak,Payasam,Sheer Khurma,Falooda,Faloodeh,Bastani,Sholeh Zard,Kaju Katli,Soan Papdi,Modak,Peda",
   k:"Kaab el Ghazal,Chebakia,Sfenj,Zlabia,Kashata,Melktert,Dodol,Klepon,Kue Lapis,Bika Ambon,Banh Bo,Khanom Chan,Kakigori,Warabi Mochi,Hodo-Gwaja,Songpyeon,Brazo de Gitano,Turron,Sachertorte,Kaiserschmarrn,Kurtoskalacs,Baumkuchen,Krumkake,Ovos Moles,Bolo Rei,Cajeta,Suspiro a la Limena,Picarones,Mazamorra Morada,Bolo de Rolo,Pe de Moleque,Coconut Drops,Toolum,Ghevar,Petha,Pootharekulu,Gaz,Majarete"},
+
+{ p:"Name a capital city in Africa",
+  fact:"Cote d'Ivoire's official capital is Yamoussoukro, home to the Basilica of Our Lady of Peace, one of the largest churches in the world. Lagos, Casablanca and Johannesburg are huge cities, but none of them is a capital.",
+  c:"Cairo,Nairobi",
+  u:"Addis Ababa,Accra,Pretoria,Cape Town,Abuja,Kinshasa",
+  r:"Dakar,Kampala,Kigali,Khartoum,Tripoli,Tunis,Rabat,Algiers,Mogadishu,Harare,Lusaka",
+  d:"Luanda,Bamako,Antananarivo,Maputo,Windhoek,Gaborone,Lilongwe,Dodoma,Juba,Monrovia,Freetown,Conakry,Yaounde,Brazzaville,Lome,Niamey,Ouagadougou,Abidjan,Yamoussoukro,Asmara,Bloemfontein,Libreville,Port Louis,Victoria,Djibouti City/Djibouti",
+  k:"Moroni,Gitega,Bujumbura,Praia,Bangui,N'Djamena/Ndjamena,Malabo,Mbabane,Lobamba,Banjul,Bissau,Maseru,Nouakchott,Porto-Novo/Porto Novo,Cotonou,Sao Tome"},
+
+{ p:"Name a language spoken in India",
+  fact:"India's constitution lists 22 scheduled languages, and hundreds more are spoken across the country.",
+  c:"Hindi,English",
+  u:"Bengali/Bangla,Tamil,Telugu,Urdu,Punjabi",
+  r:"Marathi,Gujarati,Kannada,Malayalam",
+  d:"Odia/Oriya,Assamese,Konkani,Sanskrit,Nepali",
+  k:"Kokborok,Maithili,Santali,Kashmiri,Sindhi,Dogri,Manipuri/Meitei/Meiteilon,Bodo,Tulu,Bhojpuri,Rajasthani,Khasi,Mizo,Gondi"},
+
+{ p:"Name a language spoken in Africa",
+  fact:"Swahili is spoken by over 100 million people and is an official language of the African Union.",
+  c:"Swahili/Kiswahili,Arabic,French,English",
+  u:"Zulu/isiZulu,Amharic,Yoruba,Afrikaans",
+  r:"Igbo,Hausa,Xhosa/isiXhosa,Somali,Berber/Amazigh/Tamazight,Portuguese,Lingala,Twi/Akan",
+  d:"Wolof,Oromo/Afaan Oromo,Tigrinya,Shona,Kinyarwanda,Luganda/Ganda,Sesotho/Sotho,Setswana/Tswana,Malagasy,Kikongo/Kongo,Fula/Fulani/Fulfulde/Pulaar,Spanish",
+  k:"Sango,Ewe,Ga,Bambara,Kirundi,Chichewa/Nyanja,Tsonga/Xitsonga,Venda/Tshivenda,Kikuyu/Gikuyu,Luo/Dholuo,Mandinka,Fon,Coptic,Swati/siSwati,Tigre,Dinka,Nuer,Krio,Kanuri,Tiv,Efik,Ndebele,Bemba,Kabyle,Hassaniya,Songhai,Sukuma,Afar,Dagbani,Fante"},
+
+{ p:"Name a country where Spanish is an official language",
+  fact:"Equatorial Guinea, in Central Africa, is the only country in Africa where Spanish is an official language.",
+  c:"Mexico,Spain",
+  u:"Argentina,Colombia,Puerto Rico",
+  r:"Peru,Chile,Cuba,Venezuela,Dominican Republic",
+  d:"Ecuador,Guatemala,Bolivia,Costa Rica,Panama,Uruguay,Paraguay,Honduras,El Salvador,Nicaragua",
+  k:"Equatorial Guinea"},
+
+{ p:"Name a festival celebrated with lights, candles, lanterns or fire",
+  fact:"Diwali's name comes from the Sanskrit 'deepavali': a row of lamps.",
+  c:"Diwali/Deepavali,Christmas,Hanukkah/Chanukah",
+  u:"Lunar New Year/Chinese New Year/Spring Festival,Lantern Festival/Yuanxiao,Kwanzaa,Fourth of July/Independence Day,New Year's Eve/New Years Eve",
+  r:"Loy Krathong,Yi Peng,Mid-Autumn Festival/Moon Festival,Day of the Dead/Dia de los Muertos,Advent,Guy Fawkes Night/Bonfire Night,Easter Vigil",
+  d:"Obon/Bon Festival/Toro Nagashi,Vesak/Buddha Day,St. Lucia Day/Saint Lucia Day/Santa Lucia,Fete des Lumieres,Las Posadas,Lohri,Holika Dahan,Dev Deepawali,Kartik Purnima,Tazaungdaing",
+  k:"Tihar,Bandi Chhor Divas,Up Helly Aa,Chaharshanbe Suri,Thadingyut,Karthigai Deepam,Lag BaOmer,Las Fallas/Fallas,Timkat,Meskel,Hogmanay"},
+
+{ p:"Name a holiday or celebration that happens in December",
+  fact:"Kwanzaa, created in 1966 by Maulana Karenga, runs from December 26 to January 1 and honors seven principles, one for each day.",
+  c:"Christmas,Hanukkah/Chanukah",
+  u:"Kwanzaa,New Year's Eve/New Years Eve,Boxing Day,Christmas Eve,Winter Solstice",
+  r:"Las Posadas,St. Lucia Day/Saint Lucia Day,Yule,St. Nicholas Day/Saint Nicholas Day,Noche Buena/Nochebuena,Hogmanay,Feast of Our Lady of Guadalupe/Dia de la Virgen de Guadalupe,Human Rights Day,Krampusnacht",
+  d:"Bodhi Day,Omisoka,Dongzhi/Winter Solstice Festival,Yalda/Yalda Night/Shab-e Yalda,Simbang Gabi,Junkanoo,Day of Reconciliation,Jamhuri Day,Feast of the Immaculate Conception,Pancha Ganapati",
+  k:"Soyal,Saturnalia,Toji,Dongji,Feast of the Seven Fishes,Zartosht No-Diso,Rizal Day,Takanakuy,Mummering/Mummers,Wren Day/St. Stephen's Day"},
+
+{ p:"Name a traditional instrument from Africa, Asia or Latin America",
+  fact:"The Ethiopian masenqo is a one-string fiddle played by azmaris, wandering singers known for witty, improvised songs.",
+  c:"Sitar,Djembe,Tabla",
+  u:"Erhu,Koto,Shamisen,Maracas,Bongos,Congas,Kalimba/Mbira/Thumb Piano,Taiko,Steel Drum/Steelpan/Steel Pan",
+  r:"Oud,Guzheng,Pipa,Gamelan,Charango,Cajon,Guiro,Marimba,Veena,Talking Drum,Balafon,Kora,Pan Flute/Zampona,Bansuri,Sarangi,Shakuhachi",
+  d:"Ngoni,Morin Khuur/Horsehead Fiddle,Duduk,Santoor/Santur,Quena,Mridangam,Dhol,Gayageum/Gayagum,Janggu,Sanxian,Shehnai,Dizi,Rubab/Rabab,Darbuka/Doumbek,Qanun/Kanun,Berimbau,Valiha",
+  k:"Masenqo,Kamancheh,Setar,Krar,Angklung,Khene/Khaen,Dan Bau,Haegeum,Cuatro,Shekere,Udu,Sape,Kulintang,Guqin,Sheng,Tar,Saz/Baglama,Kemence,Mvet,Imzad"},
 
 { p:"Name a type of bread from anywhere in the world",
   fact:"Ethiopia's injera is made from teff, a tiny grain that has been farmed in the Horn of Africa for thousands of years.",
@@ -549,7 +612,7 @@ function rng(seed){var h=2166136261;for(var i=0;i<seed.length;i++){h^=seed.charC
 var GAMES=[
   {name:"Dive 1",theme:"Food · Africa · Greetings",prompts:["Name a food or dish from another culture","Name a country in Africa","Name a way to say hello in a language other than English","Name a style of dance","Name a famous landmark anywhere in the world","Name a spice or herb","Name a drink from around the world"]},
   {name:"Dive 2",theme:"Sweets · Asia · Languages",prompts:["Name a dessert or sweet from around the world","Name a country in Asia","Name a language other than English","Name a musical instrument","Name a traditional piece of clothing from a culture","Name a city outside the United States","Name a board game or card game from around the world"]},
-  {name:"Dive 3",theme:"Europe · Holidays · Music",prompts:["Name a country in Europe","Name a country in Latin America or the Caribbean","Name a holiday or festival from around the world","Name a music genre from around the world","Name a sport played somewhere in the world","Name a world religion or spiritual tradition","Name a type of bread from anywhere in the world"]}
+  {name:"Dive 3",theme:"Hard mode · Capitals · Languages",prompts:["Name a capital city in Africa","Name a language spoken in India","Name a country where Spanish is an official language","Name a festival celebrated with lights, candles, lanterns or fire","Name a language spoken in Africa","Name a holiday or celebration that happens in December","Name a traditional instrument from Africa, Asia or Latin America"]}
 ];
 function gameOrder(g){return GAMES[g].prompts.map(function(t){var i=PROMPTS.findIndex(function(P){return P.p===t;});if(i<0)throw new Error("missing prompt "+t);return i;});}
 function pickPrompts(seed){
