@@ -132,7 +132,22 @@
   .steps small{display:block;white-space:nowrap;font-size:8px;letter-spacing:.3em;color:#7C8C99;margin-top:5px;}
 
   /* ---------- prompt card ---------- */
-  .stage{width:min(640px,100%);padding-top:calc(var(--wl) + 4px);padding-bottom:140px;display:flex;flex-direction:column;gap:14px;transition:padding-top 1.3s cubic-bezier(.3,.7,.2,1);}
+  /* ---------- motion ---------- */
+  @keyframes riseIn{from{opacity:0;transform:translateY(26px);}to{opacity:1;transform:none;}}
+  @keyframes sinkOut{to{opacity:0;transform:translateY(46px);}}
+  @keyframes popIn{0%{opacity:0;transform:scale(.4);}65%{opacity:1;transform:scale(1.12);}100%{transform:scale(1);}}
+  @keyframes shake{10%,90%{transform:translateX(-2px);}20%,80%{transform:translateX(4px);}30%,50%,70%{transform:translateX(-8px);}40%,60%{transform:translateX(8px);}}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 rgba(243,179,64,0);}50%{box-shadow:0 0 34px rgba(243,179,64,.65);}}
+  @keyframes blink{50%{opacity:.35;}}
+  .anim{animation:riseIn .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 110ms);}
+  .pop{animation:popIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 140ms);}
+  .leaving{animation:sinkOut .35s ease-in forwards;}
+  .shake{animation:popIn .4s both,shake .5s .4s both;}
+  .krill{animation:popIn .5s both,glow 1.6s .5s ease-in-out 2;}
+  .blink{animation:blink 1s steps(2) infinite;}
+  @media (prefers-reduced-motion:reduce){.anim,.pop,.leaving,.shake,.krill,.blink{animation:none!important;}}
+
+  .stage{width:min(640px,100%);padding-top:max(92px,calc(var(--wl) + 40px));padding-bottom:140px;display:flex;flex-direction:column;gap:14px;transition:padding-top 1.3s cubic-bezier(.3,.7,.2,1);}
   .card{background:var(--panel);border:1px solid var(--panel-edge);padding:22px 24px;display:flex;flex-direction:column;gap:14px;}
   .eyebrow{font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--pink);}
   .prompt{font-weight:700;font-size:clamp(22px,3.6vw,32px);line-height:1.3;margin:0;text-wrap:balance;}
@@ -233,14 +248,36 @@
 
 /* ================= tiers ================= */
 var TIERS = {
-  c:{name:"Common Ground",     pts:10,  color:"#9FB3D9", blurb:"what most people say"},
-  u:{name:"Well-Traveled",     pts:30,  color:"#4FC79F", blurb:"a solid, known answer"},
-  r:{name:"Off the Map",       pts:60,  color:"#4FE3F0", blurb:"fewer people go here"},
-  d:{name:"Deep Roots",        pts:85,  color:"#C58CFF", blurb:"you know your stuff"},
-  k:{name:"One in a Krillion", pts:100, color:"#F3B340", blurb:"almost nobody says this"}
+  c:{name:"Common",            pts:10,  color:"#9FB3D9", blurb:"the first thing most people say"},
+  u:{name:"Familiar",          pts:30,  color:"#4FC79F", blurb:"not niche, but not the easiest"},
+  r:{name:"Decent",            pts:60,  color:"#FF5A5A", blurb:"a good pull"},
+  d:{name:"Rare",              pts:85,  color:"#B57BFF", blurb:"actually rare"},
+  k:{name:"One in a Krillion", pts:100, color:"#F3B340", blurb:"there is only ONE per prompt"}
 };
 var ORDER = ["k","d","r","u","c"];
-var SECONDS = 25, PER_DIVE = 7, MISS = "#FF5C8A";
+var SECONDS = 25, PER_DIVE = 7, MISS = "#9E1F33";
+/* the single One-in-a-Krillion answer for each prompt (every other deep answer is Rare) */
+var ONE = {
+  "Name a food or dish from another culture":"Ema Datshi",
+  "Name a dessert or sweet from around the world":"Kaab el Ghazal",
+  "Name a country in Africa":"Sao Tome and Principe",
+  "Name a country in Asia":"Timor-Leste",
+  "Name a country in Europe":"Liechtenstein",
+  "Name a country in Latin America or the Caribbean":"Saint Vincent and the Grenadines",
+  "Name a language other than English":"Ainu",
+  "Name a holiday or festival from around the world":"Gerewol",
+  "Name a musical instrument":"Valiha",
+  "Name a style of dance":"Eskista",
+  "Name a way to say hello in a language other than English":"Mingalaba",
+  "Name a traditional piece of clothing from a culture":"Gho",
+  "Name a spice or herb":"Grains of Paradise",
+  "Name a sport played somewhere in the world":"Chinlone",
+  "Name a world religion or spiritual tradition":"Cao Dai",
+  "Name a famous landmark anywhere in the world":"Nan Madol",
+  "Name a city outside the United States":"Funafuti",
+  "Name a music genre from around the world":"Isicathamiya",
+  "Name a drink from around the world":"Api Morado"
+};
 
 /* ================= prompts =================
    Broad on purpose: everyone can name something (Common Ground),
@@ -436,7 +473,8 @@ PROMPTS.forEach(function(P){
       var names=chunk.split("/").map(function(s){return s.trim();});
       var keys=[];
       names.forEach(function(n){var k=norm(n);keys.push(k,flat(k),singular(flat(k)));});
-      P.entries.push({display:names[0],tier:t,keys:keys,words:names.map(norm)});
+      var tier=(t==="k"&&names[0]!==ONE[P.p])?"d":t;
+      P.entries.push({display:names[0],tier:tier,keys:keys,words:names.map(norm)});
     });
   });
 });
@@ -506,17 +544,40 @@ function zoneFor(m){
   if(m>=200) return "Twilight Zone";
   return "Sunlight Zone";
 }
-function renderHud(){
+var busy=false;
+/* fade/sink the current screen out, then build the next one */
+function swap(build){
+  if(busy) return; busy=true;
+  var kids=[].slice.call(app.children);
+  if(!kids.length){busy=false;build();return;}
+  kids.forEach(function(k){k.classList.add("leaving");});
+  setTimeout(function(){busy=false;window.scrollTo(0,0);build();},340);
+}
+function countUp(el,from,to,dur,suffix){
+  if(!el) return; suffix=suffix||"";
+  var t0=performance.now();
+  function step(now){
+    var k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);
+    el.textContent=fmt(Math.round(from+(to-from)*e))+suffix;
+    if(k<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function renderHud(prev){
   var res=S.results[S.pi],sq="";
   for(var i=0;i<PER_DIVE;i++){
-    if(i<res.length){var t=res[i].tier;sq+='<i class="done" style="--tc:'+(t?TIERS[t].color:MISS)+'"></i>';}
+    if(i<res.length){var t=res[i].tier;sq+='<i class="done'+(i===res.length-1&&prev!=null?' pop':'')+'" style="--tc:'+(t?TIERS[t].color:MISS)+'"></i>';}
     else sq+='<i'+(i===S.qi&&res.length===i?' class="now"':'')+'></i>';
   }
   var p=ptsOf(S.pi);
   hud.hidden=false;
-  hud.innerHTML='<div class="gauge d"><label>DEPTH</label><div class="v">'+fmt(p*10)+'m</div></div>'+
+  hud.innerHTML='<div class="gauge d"><label>DEPTH</label><div class="v" id="hudD">'+fmt(p*10)+'m</div></div>'+
     '<div class="steps"><div class="sq">'+sq+'</div><small>'+(S.players.length>1?esc(S.players[S.pi]).toUpperCase()+' · ':'')+'PROMPT '+Math.min(S.qi+1,PER_DIVE)+' OF '+PER_DIVE+'</small></div>'+
-    '<div class="gauge s"><label>SCORE</label><div class="v">'+p+'</div></div>';
+    '<div class="gauge s"><label>SCORE</label><div class="v" id="hudS">'+p+'</div></div>';
+  if(prev!=null&&prev!==p){
+    countUp(document.getElementById("hudD"),prev*10,p*10,1300,"m");
+    countUp(document.getElementById("hudS"),prev,p,1300);
+  }
 }
 function hideChrome(){hud.hidden=true;dock.hidden=true;clearInterval(S.timer);}
 
@@ -526,17 +587,17 @@ function home(){
   var best=store("ck-best-"+todayKey());
   var tierRows=ORDER.slice().reverse().map(function(t){var T=TIERS[t];return '<div class="tier" style="--tc:'+T.color+'"><span>'+T.name+' <span class="muted">· '+T.blurb+'</span></span><b>+'+T.pts+'</b></div>';}).join("");
   app.innerHTML=
-   '<section class="hero">'+
+   '<section class="hero anim">'+
      '<h1 class="logo"><small>CULTURE</small>KRILLION</h1>'+
      '<div class="sub">THE CULTURE DIVE</div>'+
      '<div class="tag"><b>7</b> prompts · <b>25</b> seconds each · rarer answers sink deeper</div>'+
    '</section>'+
-   '<section class="menu">'+
+   '<section class="menu anim" style="--i:2">'+
      '<details><summary>How to play</summary><div class="drawer">'+
        '<p>Each prompt is wide open, like <i>"Name a dessert from around the world."</i> Type <b>one</b> answer before the timer runs out.</p>'+
        '<p>Any correct answer counts, but the <b>rarer</b> it is, the more it scores. Every point drops you 10 m deeper. A perfect dive reaches 7,000 m.</p>'+
-       '<p>Typos are fine. Close spellings get autocorrected.</p>'+
-       '<div class="tiers">'+tierRows+'<div class="tier" style="--tc:'+MISS+'"><span>Wrong, blank or out of time</span><b>0</b></div></div>'+
+       '<p>Typos are fine. Close spellings get autocorrected. Each prompt has exactly <b>one</b> One in a Krillion answer. Find it for 100.</p>'+
+       '<div class="tiers">'+tierRows+'<div class="tier" style="--tc:'+MISS+'"><span>Does Not Exist <span class="muted">· wrong, blank or out of time</span></span><b>0</b></div></div>'+
      '</div></details>'+
      '<details id="clubD"><summary>Club mode: multiple divers</summary><div class="drawer">'+
        '<label for="names" class="muted" style="font-size:12px">One name per line. Everyone gets the same prompts, then you see a leaderboard.</label>'+
@@ -565,19 +626,22 @@ function handoff(){
   S.qi=0;
   if(S.players.length===1){ask();return;}
   hideChrome();setScene("game",0);
-  app.innerHTML='<div class="stage"><div class="card notch" style="text-align:center;align-items:center;padding:34px 22px">'+
+  swap(function(){
+  app.innerHTML='<div class="stage"><div class="card notch anim" style="text-align:center;align-items:center;padding:34px 22px">'+
     '<div class="eyebrow">Diver '+(S.pi+1)+' of '+S.players.length+'</div>'+
     '<div class="prompt">'+esc(S.players[S.pi])+', you\'re up</div>'+
     '<p class="muted">Everyone else, look away from the screen.</p>'+
     '<button class="descend" id="go" style="max-width:360px">▼ DIVE ▼</button></div></div>';
   var b=document.getElementById("go");b.focus();b.onclick=ask;
+  });
 }
 
 /* ================= prompt ================= */
 function ask(){
   var P=PROMPTS[S.order[S.qi]];
+  swap(function(){
   setScene("game",ptsOf(S.pi)*10);renderHud();
-  app.innerHTML='<div class="stage"><div class="card notch">'+
+  app.innerHTML='<div class="stage"><div class="card notch anim">'+
     '<div class="eyebrow">Prompt '+(S.qi+1)+' of '+PER_DIVE+'</div>'+
     '<p class="prompt">'+esc(P.p)+'</p>'+
     '<div class="hint">▼ rarer answers sink deeper ▼</div></div></div>';
@@ -595,7 +659,7 @@ function ask(){
     var m=(timedOut&&!text)?null:judge(P,text);
     var r={answer:text,tier:m?m.entry.tier:null,match:m?m.entry.display:null,corrected:m?m.corrected:false,
            pts:m?TIERS[m.entry.tier].pts:0,timedOut:timedOut&&!text};
-    S.results[S.pi].push(r);dock.hidden=true;reveal(P,r);
+    S.results[S.pi].push(r);dock.hidden=true;swap(function(){reveal(P,r);});
   }
   clearInterval(S.timer);
   S.timer=setInterval(function(){
@@ -608,6 +672,7 @@ function ask(){
     if(left<=0) finish(input.value.trim(),true);
   },100);
   document.getElementById("f").onsubmit=function(ev){ev.preventDefault();if(input.value.trim())finish(input.value.trim(),false);};
+  });
 }
 
 function sample(P,tier,skip,n){
@@ -619,58 +684,79 @@ function sample(P,tier,skip,n){
 
 /* ================= reveal ================= */
 function reveal(P,r){
-  setScene("game",ptsOf(S.pi)*10);renderHud();
-  var T=r.tier?TIERS[r.tier]:{name:r.timedOut?"Out of time":"Not on the chart",color:MISS,pts:0};
-  var said=r.timedOut?'<span class="muted">No answer</span>':'"'+esc(r.answer)+'"';
+  var now=ptsOf(S.pi);
+  setScene("game",now*10);renderHud(now-r.pts);
+  var miss=!r.tier;
+  var T=miss?{name:r.timedOut?"Out of time":"Does Not Exist",color:MISS,pts:0}:TIERS[r.tier];
+  var said=r.timedOut?'<span class="muted">The timer ran out.</span>':'"'+esc(r.answer)+'"'+(miss?' <span class="muted">isn\'t a real answer here.</span>':'');
   if(r.match&&r.corrected) said+=' <span class="fix">→ autocorrected to '+esc(r.match)+'</span>';
-  var ladder=["c","r","d","k"].map(function(t){
-    var s=sample(P,t,r.match,t==="c"?3:4);
-    return s.length?'<div class="lrow" style="--tc:'+TIERS[t].color+'"><em>'+TIERS[t].name+' +'+TIERS[t].pts+'</em>'+s.map(function(x){return '<span class="chip">'+esc(x)+'</span>';}).join("")+'</div>':'';
+  var i=2;
+  var ladder=["c","u","r","d","k"].map(function(t){
+    var s=t==="k"?[ONE[P.p]]:sample(P,t,r.match,t==="c"?3:4);
+    if(t==="k"&&r.tier==="k") s=[];
+    if(!s.length) return '';
+    return '<div class="lrow anim" style="--i:'+(i++)+';--tc:'+TIERS[t].color+'"><em>'+TIERS[t].name+' +'+TIERS[t].pts+'</em>'+s.map(function(x){return '<span class="chip">'+esc(x)+'</span>';}).join("")+'</div>';
   }).join("");
   var last=S.qi===PER_DIVE-1;
-  app.innerHTML='<div class="stage"><div class="card notch">'+
+  var vcls=miss?"shake":(r.tier==="k"?"krill":"pop");
+  app.innerHTML='<div class="stage"><div class="card notch anim">'+
     '<div class="eyebrow">'+esc(P.p)+'</div>'+
-    '<div class="verdict" style="--tc:'+T.color+'"><div><div class="tname">'+T.name+'</div><div class="said">'+said+'</div></div><div class="pts">+'+T.pts+'</div></div>'+
-    (r.tier||r.timedOut?'':'<div class="stack"><p class="muted" style="font-size:12px;margin:0 0 6px">Think it counts? The host can award it:</p><div class="row" id="override">'+ORDER.slice().reverse().map(function(t){return '<button class="btn" data-t="'+t+'" style="border-color:'+TIERS[t].color+';color:'+TIERS[t].color+'">+'+TIERS[t].pts+'</button>';}).join("")+'</div></div>')+
+    '<div class="verdict '+vcls+'" style="--tc:'+T.color+'"><div><div class="tname">'+(miss?'✕ ':'')+T.name+'</div><div class="said">'+said+'</div></div><div class="pts">+<span id="vp">0</span></div></div>'+
     '<div class="ladder">'+ladder+'</div>'+
-    '<p class="fact">'+esc(P.fact)+'</p>'+
-    '<div class="row"><button class="btn go" id="next">'+(last?'Surface &amp; see results ▲':'Keep diving ▼')+'</button></div>'+
+    '<p class="fact anim" style="--i:'+(i++)+'">'+esc(P.fact)+'</p>'+
+    '<div class="row anim" style="--i:'+(i++)+'"><button class="btn go" id="next">'+(last?'Surface &amp; see results ▲':'Keep diving ▼')+'</button></div>'+
    '</div></div>';
+  if(T.pts) setTimeout(function(){countUp(document.getElementById("vp"),0,T.pts,700);},250);
   var nb=document.getElementById("next");nb.focus();
-  nb.onclick=function(){if(last) results();else{S.qi++;ask();}};
-  var ov=document.getElementById("override");
-  if(ov) ov.onclick=function(ev){var t=ev.target.getAttribute("data-t");if(!t)return;r.tier=t;r.pts=TIERS[t].pts;r.match=r.answer;r.corrected=false;reveal(P,r);};
+  nb.onclick=function(){if(last) surfacing();else{S.qi++;ask();}};
 }
 
-function emojiFor(t){return {k:"🟨",d:"🟪",r:"🟦",u:"🟩",c:"⬜"}[t]||"🟥";}
+/* ================= surfacing animation ================= */
+function surfacing(){
+  var m=ptsOf(S.pi)*10;
+  swap(function(){
+    hideChrome();
+    app.innerHTML='<div class="stage"><div class="card notch anim" style="text-align:center;align-items:center;padding:40px 22px">'+
+      '<div class="eyebrow blink">▲ Surfacing ▲</div>'+
+      '<div class="big" id="sfc">'+fmt(m)+'m</div>'+
+      '<div class="muted" style="font-size:13px">Decompressing… hold tight</div></div></div>';
+    countUp(document.getElementById("sfc"),m,0,1500,"m");
+    setTimeout(function(){setScene("game",0);},150);
+    setTimeout(function(){swap(results);},1900);
+  });
+}
+
+function emojiFor(t){return {k:"🟨",d:"🟪",r:"🟥",u:"🟩",c:"⬜"}[t]||"⬛";}
 
 /* ================= results ================= */
 function results(){
   var res=S.results[S.pi],pts=ptsOf(S.pi),m=pts*10;
-  hideChrome();setScene("game",m);
+  hideChrome();setScene("game",0);
   if(S.mode==="daily"&&S.players.length===1){var k="ck-best-"+S.seed;if(m>(+store(k)||0))store(k,String(m));}
   var rows=res.map(function(r,i){var P=PROMPTS[S.order[i]];var t=r.tier?TIERS[r.tier]:null;
-    return '<tr><td>'+esc(P.p)+'<br><span class="muted">'+(r.timedOut?'No answer':esc(r.match||r.answer))+'</span></td><td><span class="dot" style="--tc:'+(t?t.color:MISS)+'"></span>'+(t?t.name:'Missed')+'</td><td class="num">'+r.pts+'</td></tr>';}).join("");
+    return '<tr class="anim" style="--i:'+(i+9)+'"><td>'+esc(P.p)+'<br><span class="muted">'+(r.timedOut?'No answer':esc(r.match||r.answer))+'</span></td><td><span class="dot" style="--tc:'+(t?t.color:MISS)+'"></span>'+(t?t.name:(r.timedOut?'Out of time':'Does Not Exist'))+'</td><td class="num">'+r.pts+'</td></tr>';}).join("");
   var sq=res.map(function(r){return emojiFor(r.tier);}).join("");
+  var sqAnim=res.map(function(r,i){return '<span class="pop" style="display:inline-block;--i:'+(i+3)+'">'+emojiFor(r.tier)+'</span>';}).join("");
   var share="Culture Krillion "+(S.mode==="daily"?"#"+diveNumber():"(random)")+"\n"+sq+"\n"+fmt(m)+"m · "+zoneFor(m);
   var more=S.pi<S.players.length-1;
-  app.innerHTML='<div class="stage" style="padding-top:max(16px,calc(var(--wl) + 4px))"><div class="card notch" style="text-align:center;align-items:center">'+
+  app.innerHTML='<div class="stage"><div class="card notch anim" style="text-align:center;align-items:center">'+
     '<div class="eyebrow">'+(S.players.length>1?esc(S.players[S.pi])+' · ':'')+'Dive complete</div>'+
-    '<div class="big">'+fmt(m)+'m</div><div class="zone">'+zoneFor(m)+'</div>'+
-    '<div class="muted" style="font-size:13px">'+pts+' / 700 points</div>'+
-    '<div class="squares">'+sq+'</div>'+
-    '<div class="row" style="justify-content:center">'+
+    '<div class="big" id="bigD">0m</div><div class="zone anim" style="--i:12">'+zoneFor(m)+'</div>'+
+    '<div class="muted anim" style="font-size:13px;--i:12">'+pts+' / 700 points</div>'+
+    '<div class="squares">'+sqAnim+'</div>'+
+    '<div class="row anim" style="justify-content:center;--i:13">'+
       (more?'<button class="btn go" id="nextp">Pass to '+esc(S.players[S.pi+1])+' ▶</button>':(S.players.length>1?'<button class="btn go" id="lb">Club leaderboard ▶</button>':'<button class="btn go" id="again">Random dive ↻</button>'))+
       '<button class="btn" id="copy">Copy result</button>'+
       (more?'':'<button class="btn" id="homeB">Home</button>')+
     '</div></div>'+
-    '<div class="card notch"><table><thead><tr><th>Prompt / answer</th><th>Tier</th><th style="text-align:right">Pts</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+    '<div class="card notch anim" style="--i:8"><table><thead><tr><th>Prompt / answer</th><th>Tier</th><th style="text-align:right">Pts</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  setTimeout(function(){countUp(document.getElementById("bigD"),0,m,1400,"m");},300);
   var c=document.getElementById("copy");
   c.onclick=function(){try{navigator.clipboard.writeText(share).then(function(){c.textContent="Copied ✓";});}catch(e){}};
   if(more) document.getElementById("nextp").onclick=function(){S.pi++;handoff();};
-  var lb=document.getElementById("lb");if(lb) lb.onclick=leaderboard;
+  var lb=document.getElementById("lb");if(lb) lb.onclick=function(){swap(leaderboard);};
   var ag=document.getElementById("again");if(ag) ag.onclick=function(){S.mode="random";S.seed=String(Math.random());S.order=pickPrompts(S.seed);S.results=[[]];S.pi=0;handoff();};
-  var hm=document.getElementById("homeB");if(hm) hm.onclick=home;
+  var hm=document.getElementById("homeB");if(hm) hm.onclick=function(){swap(home);};
 }
 
 function leaderboard(){
@@ -680,12 +766,13 @@ function leaderboard(){
   setScene("game",list[0].m);
   var gems=[];
   S.results.forEach(function(res,i){res.forEach(function(r,q){if(r.tier==="k"||r.tier==="d")gems.push({who:S.players[i],a:r.match||r.answer,p:PROMPTS[S.order[q]].p,t:r.tier});});});
-  app.innerHTML='<div class="stage" style="padding-top:max(16px,calc(var(--wl) + 4px))"><div class="card notch"><div class="eyebrow">Club leaderboard</div><ol class="board">'+
-    list.map(function(x,i){return '<li><span>'+(i+1)+'. '+esc(x.n)+(x.rare?' <span class="muted">· '+x.rare+'× krillion</span>':'')+'</span><b>'+fmt(x.m)+'m</b></li>';}).join("")+
+  app.innerHTML='<div class="stage"><div class="card notch anim"><div class="eyebrow">Club leaderboard</div><ol class="board">'+
+    list.map(function(x,i){return '<li class="anim" style="--i:'+(list.length-i+1)+'"><span>'+(i+1)+'. '+esc(x.n)+(x.rare?' <span class="muted">· '+x.rare+'× One in a Krillion</span>':'')+'</span><b class="lbm" data-m="'+x.m+'">0m</b></li>';}).join("")+
     '</ol></div>'+
-    (gems.length?'<div class="card notch"><div class="eyebrow">Deepest answers</div><table><tbody>'+gems.map(function(g){return '<tr><td><span class="dot" style="--tc:'+TIERS[g.t].color+'"></span>'+esc(g.a)+'<br><span class="muted">'+esc(g.p)+'</span></td><td class="num">'+esc(g.who)+'</td></tr>';}).join("")+'</tbody></table></div>':'')+
+    (gems.length?'<div class="card notch anim" style="--i:'+(list.length+3)+'"><div class="eyebrow">Deepest answers</div><table><tbody>'+gems.map(function(g){return '<tr><td><span class="dot" style="--tc:'+TIERS[g.t].color+'"></span>'+esc(g.a)+'<br><span class="muted">'+esc(g.p)+'</span></td><td class="num">'+esc(g.who)+'</td></tr>';}).join("")+'</tbody></table></div>':'')+
     '<div class="row"><button class="btn go" id="homeB">Play again</button></div></div>';
-  document.getElementById("homeB").onclick=home;
+  [].forEach.call(document.querySelectorAll(".lbm"),function(el,i){setTimeout(function(){countUp(el,0,+el.getAttribute("data-m"),1200,"m");},(list.length-i+1)*110+200);});
+  document.getElementById("homeB").onclick=function(){swap(home);};
 }
 
 /* ================= ambient life ================= */
